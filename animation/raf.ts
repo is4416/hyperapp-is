@@ -46,7 +46,6 @@ class RAFTask <S> {
 	#delay     : number
 	#action    : RAFEvent<S>
 	#finish   ?: RAFEvent<S>
-	#priority  : number
 	#extension : Record<string, any>
 
 	#startTime  ?: number
@@ -66,7 +65,6 @@ class RAFTask <S> {
 		delay    ?: number
 		action    : RAFEvent<S>
 		finish   ?: RAFEvent<S>
-		priority ?: number
 		extension?: Record<string, any>
 	}) {
 		this.#id        = props.id
@@ -75,7 +73,6 @@ class RAFTask <S> {
 		this.#delay     = props.delay ?? 0
 		this.#action    = props.action
 		this.#finish    = props.finish
-		this.#priority  = props.priority ?? 0
 		this.#extension = props.extension ?? {}
 		this.#isDone    = false
 		this.#paused    = false
@@ -88,7 +85,6 @@ class RAFTask <S> {
 	get delay()      : number { return this.#delay }
 	get action()     : RAFEvent<S> { return this.#action }
 	get finish()     : RAFEvent<S> | undefined { return this.#finish }
-	get priority()   : number { return this.#priority }
 	get extension()  : Record<string, any> { return this.#extension }
 	get progress()   : number {
 		if (this.#startTime === undefined || this.#currentTime === undefined) return 0
@@ -111,7 +107,6 @@ class RAFTask <S> {
 
 	// setter
 	set groupID(val: string | undefined) { this.#groupID = val }
-	set priority(val: number) { this.#priority = val }
 	set extension(val: Record<string, any>) { this.#extension = val}
 	set isDone(val: boolean) { this.#isDone = val }
 	set paused(val: boolean) { this.#paused = val }
@@ -172,9 +167,74 @@ class RAFTask <S> {
 			delay    : this.delay,
 			action   : this.action,
 			finish   : this.finish,
-			priority : this.priority,
 			extension: this.extension
 		})
+	}
+}
+
+// ---------- ---------- ---------- ---------- ----------
+
+interface RAFManagerPayload {
+	keyNames: string[]
+	hasTasks: boolean
+}
+
+// ---------- ---------- ---------- ---------- ----------
+
+const runRAFManager = function <S> (
+	dispatch: Dispatch<S>,
+	payload : RAFManagerPayload
+) {
+	const { keyNames, hasTasks } = payload
+
+	if (!hasTasks) return () => {}
+
+	let rID = 0 // rAF timerID
+
+	// rAF callback
+	const loop = (now: number) => {
+		dispatch((state: S) => {
+			const tasks = getValue(state, keyNames, [] as RAFTask<S>[])
+
+			// newTasks
+			const newTasks: RAFTask<S>[] = tasks.map(task => {
+				if (task.isDone) return null
+
+				// action
+				if (task[_isStart](now)) {
+					requestAnimationFrame(() =>
+						dispatch((state: S) => task.action(state, task))
+					)
+				}
+
+				// finish
+				if (task.isDone) {
+					const fn = task.finish
+					if (fn) {
+						requestAnimationFrame(() =>
+							dispatch((state: S) => fn(state, task))
+						)
+					}
+					return null
+				}
+
+				// next
+				return task
+			}).filter(task => task !== null)
+
+			// next loop
+			if (newTasks.length !== 0) rID = requestAnimationFrame(loop)
+
+			// set state
+			return newTasks.length === tasks.length
+				? state
+				: setValue(state, keyNames, newTasks)
+		})
+	}
+
+	// finalize
+	return () => {
+		if (rID !== 0) cancelAnimationFrame(rID)
 	}
 }
 
@@ -183,70 +243,25 @@ class RAFTask <S> {
  * RAFTask 配列の実行を管理するサブスクリプション
  * keyNames には、RAFTask[] までのパスを指定する
  */
+
+const keysCache = new Map<string, string[]>()
+
 const subscription_RAFManager = function <S>(
 	state   : S,
 	keyNames: string[]
 ): Subscription<S> {
-	let rID = 0 // rAF timerID
+	const tasks = getValue(state, keyNames, [] as RAFTask<S>[])
 
-	// result
+	const key   = JSON.stringify(keyNames)
+	if (!keysCache.has(key)) {
+		keysCache.set(key, keyNames)
+	}
+
 	return [
-		(dispatch: Dispatch<S>, payload: RAFTask<S>[]) => {
-			if (payload.length === 0) return () => {
-				if (rID !== 0) cancelAnimationFrame(rID)
-			}
-
-			// rAF callback
-			const loop = (now: number) => {
-				dispatch((state: S) => {
-					const tasks = getValue(state, keyNames, [] as RAFTask<S>[])
-
-					// newTasks
-					const newTasks: RAFTask<S>[] = tasks.map(task => {
-						if (task.isDone) return null
-
-						// action
-						if (task[_isStart](now)) {
-							requestAnimationFrame(() =>
-								dispatch((state: S) => task.action(state, task))
-							)
-						}
-
-						// finish
-						if (task.isDone) {
-							const fn = task.finish
-							if (fn) {
-								requestAnimationFrame(() =>
-									dispatch((state: S) => fn(state, task))
-								)
-							}
-							return null
-						}
-
-						// next
-						return task
-					}).filter(task => task !== null)
-
-					// next loop
-					if (newTasks.length !== 0) rID = requestAnimationFrame(loop)
-
-					// set state
-					return setValue(state, keyNames, newTasks)
-				})
-			}
-
-			// set animation
-			rID = requestAnimationFrame(loop)
-
-			// finalize
-			return () => {
-				if (rID !== 0) cancelAnimationFrame(rID)
-			}
-		},
-
-		// payload
-		getValue(state, keyNames, [] as RAFTask<S>[])
-			.filter(task => !task.isDone)
-			.sort((a, b) => b.priority - a.priority)
+		runRAFManager,
+		{
+			keyNames: keysCache.get(key)!,
+			hasTasks: tasks.length !== 0
+		}
 	]
 }
