@@ -153,12 +153,14 @@ const showDialog = async function <S = {}, R = Record<string, any>> (
 	const dialog = document.createElement("dialog")
 	document.body.appendChild(dialog)
 
+	const node = document.createElement("div")
+	dialog.appendChild(node)
+
 	try {
 		return await new Promise<R>((resolve, reject) => {
 			app({
-				node: dialog,
-				view: (state: S) => view({ state, resolve, reject }),
-				init
+				node, init,
+				view: (state: S) => view({ state, resolve, reject })
 			})
 
 			dialog.addEventListener("cancel", e => {
