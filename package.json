@@ -11,5 +11,8 @@
 	],
 	"scripts": {
 		"build": "tsc"
+	},
+	"dependencies": {
+		"hyperapp": "^2.0.22"
 	}
 }

@@ -1,9 +1,18 @@
 // ---------- ---------- ---------- ---------- ----------
+// import
+// ---------- ---------- ---------- ---------- ----------
+
+// hyperapp
+import type { VNode, Effect } from "hyperapp"
+import { app } from "hyperapp"
+
+// ---------- ---------- ---------- ---------- ----------
 // exports
 // ---------- ---------- ---------- ---------- ----------
 
 export {
-	withLoadingDialog
+	withLoadingDialog,
+	showDialog
 }
 
 // ---------- ---------- ---------- ---------- ----------
@@ -115,6 +124,51 @@ const withLoadingDialog = async function <T> (
 
 		// remove dialog
 		if (dialog.open) dialog.close()
+		dialog.remove()
+	}
+}
+
+// ---------- ---------- ---------- ---------- ----------
+/**
+ * ダイアログを作成し、結果を Promise で取得する
+ * ESC キーで閉じた場合は {} を返す
+ */
+const showDialog = async function <S = {}, R = Record<string, any>> (
+	props: {
+		init ?: S | [S, Effect<S>],
+		view  : (
+			props: {
+				state  : S,
+				resolve: (value: R) => void,
+				reject : () => void
+			}
+		) => VNode<S>
+	}
+): Promise<R> {
+
+	// variable
+	const { init = {} as S, view } = props
+
+	// initialize
+	const dialog = document.createElement("dialog")
+	document.body.appendChild(dialog)
+
+	try {
+		return await new Promise<R>((resolve, reject) => {
+			app({
+				node: dialog,
+				view: (state: S) => view({ state, resolve, reject }),
+				init
+			})
+
+			dialog.addEventListener("cancel", e => {
+				e.preventDefault()
+				resolve({} as R)
+			})
+
+			dialog.showModal()
+		})
+	} finally {
 		dialog.remove()
 	}
 }

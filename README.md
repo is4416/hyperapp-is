@@ -41,7 +41,7 @@ index.ts: エクスポートの一覧
 
 **dom**
 - utils : d, css, getScrollMargin
-- dialog: withLoadingDialog
+- dialog: withLoadingDialog, showDialog
 
 **animation**
 - raf       : RAFTask, subscription_RAFManager
@@ -286,6 +286,33 @@ const json = await withLoadingDialog(async () => {
 	const res = await fetch("/api/hoge")
 	if (!res.ok) throw new Error("error: task")
 	return res.json()
+})
+```
+
+---
+
+- showDialog: ダイアログを作成し、結果を Promise で取得します
+
+Hyperapp の VNode を利用してダイアログの内容を作成できます。  
+init は省略可能です。ESC キーで閉じた場合は空オブジェクト {} を返します。
+
+例
+```ts
+const res = await showDialog({
+	view: ({ resolve }) => (<div>
+		<button onclick = {
+			state => {
+				resolve({ status: "ok" })
+				return state
+			}
+		}>ok</button>
+		<button onclick = {
+			state => {
+				resolve({ status: "cancel" })
+				return state
+			}
+		}>cancel</button>
+	</div>)
 })
 ```
 
