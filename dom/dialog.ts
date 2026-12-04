@@ -137,7 +137,7 @@ const showDialog = async function <S = {}, R = Record<string, any>> (
 		view: (
 			props: {
 				state  : S,
-				resolve: (value: R) => void,
+				resolve: (value ?: R) => void,
 				reject : (reason?: any) => void
 			}
 		) => VNode<S>
@@ -146,7 +146,7 @@ const showDialog = async function <S = {}, R = Record<string, any>> (
 		esc          ?: boolean
 		backdrop     ?: boolean
 	}
-): Promise<R> {
+): Promise<R | undefined> {
 
 	// variable
 	const { view, init = {} as S, subscriptions, esc = true, backdrop = false } = props
@@ -160,22 +160,22 @@ const showDialog = async function <S = {}, R = Record<string, any>> (
 	document.body.appendChild(dialog)
 
 	try {
-		return await new Promise<R>((resolve, reject) => {
+		return await new Promise<R | undefined>((resolve, reject) => {
 			app({
 				node, init, subscriptions,
 				view: (state: S) => view({ state, resolve, reject })
 			})
 
-			// cancel: return {}
+			// cancel: return undefined
 			dialog.addEventListener("cancel", e => {
 				e.preventDefault()
-				if (esc) resolve({} as R)
+				if (esc) resolve(undefined)
 			})
 
-			// backdrop: return {}
+			// backdrop: return undefined
 			if (backdrop) {
 				dialog.addEventListener("pointerdown", e => {
-					if (e.target === dialog) resolve({} as R)
+					if (e.target === dialog) resolve(undefined)
 				})
 			}
 
