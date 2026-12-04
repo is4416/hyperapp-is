@@ -130,7 +130,6 @@ const createRAFProperties = function <S> (
 	return new RAFTask<S>({
 		id, groupID, duration, delay,
 		action, finish,
-		priority,
 		extension: {
 			...extension,
 			properties

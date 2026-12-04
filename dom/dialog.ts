@@ -3,7 +3,7 @@
 // ---------- ---------- ---------- ---------- ----------
 
 // hyperapp
-import type { VNode, Effect } from "hyperapp"
+import type { VNode, Effect, Subscription } from "hyperapp"
 import { app } from "hyperapp"
 
 // ---------- ---------- ---------- ---------- ----------
@@ -131,42 +131,53 @@ const withLoadingDialog = async function <T> (
 // ---------- ---------- ---------- ---------- ----------
 /**
  * ダイアログを作成し、結果を Promise で取得する
- * ESC キーで閉じた場合は {} を返す
  */
 const showDialog = async function <S = {}, R = Record<string, any>> (
 	props: {
-		init ?: S | [S, Effect<S>],
-		view  : (
+		view: (
 			props: {
 				state  : S,
 				resolve: (value: R) => void,
-				reject : () => void
+				reject : (reason?: any) => void
 			}
 		) => VNode<S>
+		init         ?: S | [S, Effect<S>]
+		subscriptions?: (state: S) => Subscription<S>[]
+		esc          ?: boolean
+		backdrop     ?: boolean
 	}
 ): Promise<R> {
 
 	// variable
-	const { init = {} as S, view } = props
+	const { view, init = {} as S, subscriptions, esc = true, backdrop = false } = props
 
 	// initialize
 	const dialog = document.createElement("dialog")
-	document.body.appendChild(dialog)
-
 	const node = document.createElement("div")
+
+	dialog.style.padding = "0"
 	dialog.appendChild(node)
+	document.body.appendChild(dialog)
 
 	try {
 		return await new Promise<R>((resolve, reject) => {
 			app({
-				node, init,
+				node, init, subscriptions,
 				view: (state: S) => view({ state, resolve, reject })
 			})
 
+			// cancel: return {}
 			dialog.addEventListener("cancel", e => {
 				e.preventDefault()
-				resolve({} as R)
+				if (esc) resolve({} as R)
 			})
+
+			// backdrop: return {}
+			if (backdrop) {
+				dialog.addEventListener("pointerdown", e => {
+					if (e.target === dialog) resolve({} as R)
+				})
+			}
 
 			dialog.showModal()
 		})
