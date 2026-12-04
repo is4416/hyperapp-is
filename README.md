@@ -294,7 +294,8 @@ const json = await withLoadingDialog(async () => {
 - showDialog: ダイアログを作成し、結果を Promise で取得します
 
 Hyperapp の VNode を利用してダイアログの内容を作成できます。  
-init は省略可能です。ESC キーで閉じた場合は空オブジェクト {} を返します。
+form を使用した場合、ステートを省略できる場合が多いでしょう。  
+キャンセルした場合は undefined を返します。
 
 例
 ```ts
