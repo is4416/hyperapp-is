@@ -374,6 +374,7 @@ app({
 
 		return [state, effect_RAFProperties({
 			id        : "uniqueID",
+			keyNames  : ["tasks"],
 			duration  : 1000,
 			properties: [ property ]
 		})]

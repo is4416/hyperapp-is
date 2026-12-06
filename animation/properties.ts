@@ -51,13 +51,12 @@ const createUnits = function (
 		[name: string]: (progress: number) => string
 	}
 }[] {
-	return properties.map(p => {
-		const selector = Object.keys(p)[0]
-		return {
-			doms : Array.from(document.querySelectorAll<HTMLElement>(selector)),
-			styles: p[selector]
-		}
-	})
+	return properties.flatMap(p =>
+		Object.entries(p).map(([selector, styles]) => ({
+			doms: Array.from(document.querySelectorAll<HTMLElement>(selector)),
+			styles
+		}))
+	)
 }
 
 // ---------- ---------- ---------- ---------- ----------
