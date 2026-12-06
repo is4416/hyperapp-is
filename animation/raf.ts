@@ -232,6 +232,9 @@ const runRAFManager = function <S> (
 		})
 	}
 
+	// start
+	rID = requestAnimationFrame(loop)
+
 	// finalize
 	return () => {
 		if (rID !== 0) cancelAnimationFrame(rID)

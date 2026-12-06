@@ -28,7 +28,7 @@ const el = <S = any> (tag: string) => (
 	tag,
 	props ?? {},
 	children
-		.flat()
+		.flat(Infinity)
 		.filter(child =>
 			child !== null &&
 			child !== undefined

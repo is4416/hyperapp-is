@@ -74,13 +74,12 @@ const createRAFProperties = function <S> (
 
 		finish?: (state: S, rafTask: RAFTask<S>) => S | [S, Effect<S>]
 
-		priority ?: number
 		extension?: Record<string, any>
 
 		properties: CSSProperty[]
 	}
 ): RAFTask<S> {
-	const { id, groupID, duration, delay, priority, extension, properties } = props
+	const { id, groupID, duration, delay, extension, properties } = props
 
 	// ---------- ---------- ----------
 	// action
@@ -151,14 +150,13 @@ const effect_RAFProperties = function <S> (
 
 		finish?: (state: S, rafTask: RAFTask<S>) => S | [S, Effect<S>]
 
-		priority ?: number
 		extension?: Record<string, any>
 
 		properties: CSSProperty[]
 		keyNames  : string[]
 	}
 ): (dispatch : Dispatch<S>) => void {
-	const { id, groupID, duration, delay, finish, priority, extension, properties, keyNames} = props
+	const { id, groupID, duration, delay, finish, extension, properties, keyNames} = props
 
 	// get doms
 	const units = createUnits(properties)
@@ -171,7 +169,7 @@ const effect_RAFProperties = function <S> (
 
 	// newTask
 	const newTask = createRAFProperties({
-		id, groupID, duration, delay, finish, priority, extension, properties
+		id, groupID, duration, delay, finish, extension, properties
 	})
 
 	// set newTask

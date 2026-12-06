@@ -25,9 +25,6 @@ index.ts: エクスポートの一覧
   ├ raf.ts       : requestAnimationFrame を state と連携する仕組み
   ├ easing.ts    : イージング関数集
   └ properties.ts: raf.tsを利用した CSS アニメーション
-
-[services]
-  └ google.ts: Google 認証ユーティリティ
 ```
 
 ---
@@ -47,9 +44,6 @@ index.ts: エクスポートの一覧
 - raf       : RAFTask, subscription_RAFManager
 - easing    : progress_easing
 - properties: createRAFProperties, effect_RAFProperties
-
-**services**
-- google: getAccessToken, GoogleAuth
 
 ---
 
@@ -387,33 +381,3 @@ app({
 ```
 
 > すべてのボタンに対して、1秒かけて文字サイズを拡大し、文字色を赤へ変化させるアニメーションのサンプルです
-
----
-
-**services**
-
-- GoogleAuth: Google Identity Services を利用した Google 認証クラス
-
-> ログインボタンを作成しない場合は、`new GoogleAuth({ clientId: "hoge" })` だけで利用できます\
-> インスタンス作成後、`initialize` を実行すると認証処理を開始します
-
-例
-```ts
-const config: GoogleAuthConfig = {
-	clientId: "your google api key"
-}
-
-const option: GoogleButtonOption = {
-	renderButton: document.querySelector("article")
-}
-
-const auth = new GoogleAuth(config, option)
-
-auth.initialize().then((res: GoogleAuthResult) => {
-	const idToken = res.idToken
-	const user = res.user
-
-	alert("ログイン成功")
-})
-
-```

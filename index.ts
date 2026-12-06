@@ -14,7 +14,3 @@ export { RAFTask, subscription_RAFManager } from "./animation/raf"
 export { progress_easing } from "./animation/easing"
 export type { CSSProperty } from "./animation/properties"
 export { createRAFProperties, effect_RAFProperties } from './animation/properties'
-
-// services
-export type { GoogleScope, GetAccessTokenConfig, GoogleUser, GoogleAuthResult, GoogleAuthConfig, GoogleButtonOptions } from "./services/google"
-export { getAccessToken, GoogleAuth } from "./services/google"
