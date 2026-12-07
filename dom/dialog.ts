@@ -6,13 +6,16 @@
 import type { VNode, Effect, Subscription } from "hyperapp"
 import { app } from "hyperapp"
 
+// hyperapp-is
+import { el } from "../core/component"
+
 // ---------- ---------- ---------- ---------- ----------
 // exports
 // ---------- ---------- ---------- ---------- ----------
 
 export {
 	withLoadingDialog,
-	showDialog
+	showDialog, showInputDialog
 }
 
 // ---------- ---------- ---------- ---------- ----------
@@ -184,4 +187,79 @@ const showDialog = async function <S = {}, R = Record<string, any>> (
 	} finally {
 		dialog.remove()
 	}
+}
+
+// ---------- ---------- ---------- ---------- ----------
+// showInputDialog
+// ---------- ---------- ---------- ---------- ----------
+/**
+ * showDialog をベースにしたインプットダイアログ
+ */
+const showInputDialog = async function <S, R = Record<string, any>> (
+	props: {
+		names         : { [name: string]: any }
+		caption      ?: string
+		init         ?: S | [S, Effect<S>]
+		subscriptions?: (state: S) => Subscription<S>[]
+		esc          ?: boolean
+		backdrop     ?: boolean
+	}
+): Promise<R | undefined> {
+
+	// variable
+	const { names, caption, init, subscriptions, esc = true, backdrop = true } = props
+
+	// vnodes
+	const div    = el("div")
+	const header = el("header")
+	const form   = el("form")
+	const label  = el("label")
+	const input  = el("input")
+	const button = el("button")
+
+	// result
+	return showDialog({
+		init, subscriptions, esc, backdrop,
+		view: ({ resolve }) => {
+
+			// action_submit
+			const action_submit = (_: {}, e: Event) => {
+				e.preventDefault()
+
+				const data = new FormData(e.currentTarget as HTMLFormElement)
+				const result: Record<string, any> = {}
+
+				data.forEach((value, name) => result[name] = value)
+
+				resolve(result as R)
+			}
+
+			// vnode
+			return div({},
+				caption ? header({}, caption) : null,
+				form({
+					onsubmit: action_submit
+				},
+					...Object.entries(names).flatMap(([name, value]) => [
+						label({}, name),
+						input({
+							type: "text",
+							name, value
+						})
+					]),
+
+					// cancel
+					button({
+						type   : "button",
+						onclick: () => resolve(undefined)
+					}, "Cancel"),
+
+					// submit
+					button({
+						type: "submit"
+					}, "Submit")
+				)
+			)
+		}
+	})
 }

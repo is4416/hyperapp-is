@@ -38,7 +38,7 @@ index.ts: エクスポートの一覧
 
 **dom**
 - utils : d, css, getScrollMargin
-- dialog: withLoadingDialog, showDialog
+- dialog: withLoadingDialog, showDialog, showInputDialog
 
 **animation**
 - raf       : RAFTask, subscription_RAFManager
@@ -310,6 +310,26 @@ const res = await showDialog({
 	</div>)
 })
 ```
+
+---
+
+- showInputDialog: showDialog をベースにしたインプットダイアログ
+
+```ts
+const showInputDialog = async function <S, R = Record<string, any>> (
+	props: {
+		names         : { [name: string]: any }
+		caption      ?: string
+		init         ?: S | [S, Effect<S>]
+		subscriptions?: (state: S) => Subscription<S>[]
+		esc          ?: boolean
+		backdrop     ?: boolean
+	}
+): Promise<R | undefined>
+```
+
+- names  : 入力項目名と初期値を設定してください
+- caption: タイトルを設定する場合は `caption` に文字を設定してください
 
 ---
 

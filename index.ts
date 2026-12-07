@@ -6,7 +6,7 @@ export { effect_toast } from "./core/effects"
 // dom
 export type { ScrollMargin } from "./dom/utils"
 export { d, css, getScrollMargin } from "./dom/utils"
-export { withLoadingDialog, showDialog } from "./dom/dialog"
+export { withLoadingDialog, showDialog, showInputDialog } from "./dom/dialog"
 
 // animation
 export type { RAFEvent } from "./animation/raf"
