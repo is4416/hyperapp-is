@@ -7,7 +7,7 @@ import type { VNode, Effect, Subscription } from "hyperapp"
 import { app } from "hyperapp"
 
 // hyperapp-is
-import { el } from "../core/component"
+import { el, deleteKeys } from "../index"
 
 // ---------- ---------- ---------- ---------- ----------
 // exports
@@ -104,8 +104,6 @@ const withLoadingDialog = async function <T> (
 
 	try {
 		timerID = setTimeout(() => {
-			if (timerID === undefined) return
-
 			document.body.appendChild(dialog)
 
 			try {
@@ -120,7 +118,7 @@ const withLoadingDialog = async function <T> (
 	} finally {
 
 		// clear timer
-		if (timerID !== 0) {
+		if (timerID !== undefined) {
 			clearTimeout(timerID)
 			timerID = undefined
 		}
@@ -198,22 +196,24 @@ const showDialog = async function <S = {}, R = Record<string, any>> (
 const showInputDialog = async function <S, R = Record<string, any>> (
 	props: {
 		names         : { [name: string]: any }
-		caption      ?: string
+		caption      ?: any
 		init         ?: S | [S, Effect<S>]
 		subscriptions?: (state: S) => Subscription<S>[]
 		esc          ?: boolean
 		backdrop     ?: boolean
+		[key: string] : any
 	}
 ): Promise<R | undefined> {
 
 	// variable
-	const { names, caption, init, subscriptions, esc = true, backdrop = true } = props
+	const { names, caption = null, init, subscriptions, esc = true, backdrop = true } = props
 
 	// vnodes
 	const div    = el("div")
 	const header = el("header")
 	const form   = el("form")
 	const label  = el("label")
+	const span   = el("span")
 	const input  = el("input")
 	const button = el("button")
 
@@ -235,17 +235,19 @@ const showInputDialog = async function <S, R = Record<string, any>> (
 			}
 
 			// vnode
-			return div({},
+			return div({ ...deleteKeys(props, "names", "caption", "init", "subscriptions", "esc", "backdrop") },
 				caption ? header({}, caption) : null,
 				form({
 					onsubmit: action_submit
 				},
 					...Object.entries(names).flatMap(([name, value]) => [
-						label({}, name),
-						input({
-							type: "text",
-							name, value
-						})
+						label({},
+							span({}, name),
+							input({
+								type: "text",
+								name, value
+							})
+						),
 					]),
 
 					// cancel

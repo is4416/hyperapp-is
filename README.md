@@ -319,17 +319,19 @@ const res = await showDialog({
 const showInputDialog = async function <S, R = Record<string, any>> (
 	props: {
 		names         : { [name: string]: any }
-		caption      ?: string
+		caption      ?: any
 		init         ?: S | [S, Effect<S>]
 		subscriptions?: (state: S) => Subscription<S>[]
 		esc          ?: boolean
 		backdrop     ?: boolean
+		[key: string] : any // プロパティの追加
 	}
 ): Promise<R | undefined>
 ```
 
 - names  : 入力項目名と初期値を設定してください
-- caption: タイトルを設定する場合は `caption` に文字を設定してください
+- caption: ダイアログのタイトル。string / VNode など何でも可
+- その他のプロパティ: 外側の div に渡されます
 
 ---
 
