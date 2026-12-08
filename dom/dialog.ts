@@ -156,6 +156,7 @@ const showDialog = async function <S = {}, R = Record<string, any>> (
 	const dialog = document.createElement("dialog")
 	const node = document.createElement("div")
 
+	if (!esc) dialog.setAttribute("closedBy", "none")
 	dialog.style.padding = "0"
 	dialog.appendChild(node)
 	document.body.appendChild(dialog)
@@ -176,7 +177,7 @@ const showDialog = async function <S = {}, R = Record<string, any>> (
 			// cancel: return undefined
 			dialog.addEventListener("cancel", e => {
 				e.preventDefault()
-				if (esc) close
+				if (esc) close()
 			})
 
 			// backdrop: return undefined
