@@ -180,6 +180,9 @@ const showDialog = async function <S = {}, R = Record<string, any>> (
 				if (esc) close()
 			})
 
+			// close
+			dialog.addEventListener("close", () => close())
+
 			// backdrop: return undefined
 			if (backdrop) {
 				dialog.addEventListener("pointerdown", e => {
