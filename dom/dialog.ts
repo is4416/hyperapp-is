@@ -162,7 +162,7 @@ const showDialog = async function <S = {}, R = Record<string, any>> (
 
 	try {
 		return await new Promise<R | undefined>((resolve, reject) => {
-			app({
+			const dispatch = app({
 				node, init, subscriptions,
 				view: (state: S) => view({ state, resolve, reject })
 			})
@@ -170,13 +170,13 @@ const showDialog = async function <S = {}, R = Record<string, any>> (
 			// cancel: return undefined
 			dialog.addEventListener("cancel", e => {
 				e.preventDefault()
-				if (esc) resolve(undefined)
+				if (esc) dispatch(() => resolve(undefined))
 			})
 
 			// backdrop: return undefined
 			if (backdrop) {
 				dialog.addEventListener("pointerdown", e => {
-					if (e.target === dialog) resolve(undefined)
+					if (e.target === dialog) dispatch(() => resolve(undefined))
 				})
 			}
 
@@ -227,11 +227,7 @@ const showInputDialog = async function <S, R = Record<string, any>> (
 				e.preventDefault()
 
 				const data = new FormData(e.currentTarget as HTMLFormElement)
-				const result: Record<string, any> = {}
-
-				data.forEach((value, name) => result[name] = value)
-
-				resolve(result as R)
+				resolve(Object.fromEntries(data) as R)
 			}
 
 			// vnode
