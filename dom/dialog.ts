@@ -167,16 +167,22 @@ const showDialog = async function <S = {}, R = Record<string, any>> (
 				view: (state: S) => view({ state, resolve, reject })
 			})
 
+			// close
+			const close = () => dispatch(() => {
+				resolve(undefined)
+				return undefined as unknown as S
+			})
+
 			// cancel: return undefined
 			dialog.addEventListener("cancel", e => {
 				e.preventDefault()
-				if (esc) dispatch(() => resolve(undefined))
+				if (esc) close
 			})
 
 			// backdrop: return undefined
 			if (backdrop) {
 				dialog.addEventListener("pointerdown", e => {
-					if (e.target === dialog) dispatch(() => resolve(undefined))
+					if (e.target === dialog) close()
 				})
 			}
 
@@ -236,15 +242,21 @@ const showInputDialog = async function <S, R = Record<string, any>> (
 				form({
 					onsubmit: action_submit
 				},
-					...Object.entries(names).flatMap(([name, value]) => [
-						label({},
-							span({}, name),
-							input({
-								type: "text",
-								name, value
-							})
-						),
-					]),
+					...Object.entries(names).flatMap(([name, val]) => {
+						const { value = "", ...attrs } = typeof val === "object" && val !== null
+							? val
+							: { value: val }
+						return [
+							label({},
+								span({}, name),
+								input({
+									type: "text",
+									name, value,
+									...attrs
+								})
+							)
+						]
+					}),
 
 					// cancel
 					button({
