@@ -198,6 +198,7 @@ const withLoadingDialog = async function <T, S = {}> (
 		view         ?: (state: S) => VNode<S>
 		init         ?: S | [S, Effect<S>]
 		subscriptions?: (state: S) => Subscription<S>[]
+		[key: string] : any
 	}
 ): Promise<T> {
 
@@ -212,7 +213,7 @@ const withLoadingDialog = async function <T, S = {}> (
 		const span             = el("span")
 		const animateTransform = el("animateTransform")
 
-		return div({},
+		return div({ ...deleteKeys(props ?? {}, "onCancel", "delay", "view", "init", "subscriptions") },
 			span({}, "Loading..."),
 			svg({
 				viewBox: "0 -960 960 960",
