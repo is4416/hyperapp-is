@@ -38,7 +38,7 @@ index.ts: エクスポートの一覧
 
 **dom**
 - utils : d, css, getScrollMargin
-- dialog: withLoadingDialog, showDialog, showInputDialog
+- dialog: showDialog, showInputDialog, withLoadingDialog
 
 **animation**
 - raf       : RAFTask, subscription_RAFManager
@@ -92,7 +92,7 @@ const localState = getLocalState(state, name, {
 }) // res: { color: "red" }
 
 const newState = setLocalState(state, name, {
-	color: "blue"
+	color: "blue",
 	size : 180
 })
 
@@ -259,28 +259,13 @@ const action = (state: S, e: Event) => {
 		// 残り 100px で、アイテムの追加処理などを実行
 		const newState = {
 			...state,
-			count: count + 10
+			count: state.count + 10
 		}
 		return newState
 	}
 
 	return state
 }
-```
-
----
-
-- withLoadingDialog: task 実行中、ローディングダイアログを表示します
-
-> onCancel を指定した場合は、Esc キーで onCancel が呼び出されます
-
-例
-```ts
-const json = await withLoadingDialog(async () => {
-	const res = await fetch("/api/hoge")
-	if (!res.ok) throw new Error("error: task")
-	return res.json()
-})
 ```
 
 ---
@@ -292,7 +277,7 @@ form を使用した場合、ステートを省略できる場合が多いでし
 キャンセルした場合は undefined を返します。
 
 例
-```ts
+```tsx
 const res = await showDialog({
 	view: ({ resolve }) => (<div>
 		<button onclick = {
@@ -324,6 +309,7 @@ const showInputDialog = async function <S, R = Record<string, any>> (
 		subscriptions?: (state: S) => Subscription<S>[]
 		esc          ?: boolean
 		backdrop     ?: boolean
+		signal       ?: AbortSignal
 		[key: string] : any // プロパティの追加
 	}
 ): Promise<R | undefined>
@@ -332,6 +318,44 @@ const showInputDialog = async function <S, R = Record<string, any>> (
 - names  : 入力項目名と初期値を設定してください
 - caption: ダイアログのタイトル。string / VNode など何でも可
 - その他のプロパティ: 外側の div に渡されます
+
+---
+
+- withLoadingDialog: showDialog をベースにしたローディングダイアログ
+
+> task 実行中、ローディングダイアログを表示します
+
+propsなどは、コードを確認してください
+
+例
+```ts
+const json = await withLoadingDialog(async () => {
+	const res = await fetch("/api/hoge")
+	if (!res.ok) throw new Error("error: task")
+	return res.json()
+}, {
+	id: "id"
+})
+```
+
+**CSS Sample**
+```css
+dialog:has(#id) {
+	margin          : auto auto;
+	border          : none;
+	outline         : none;
+	background-color: transparent;
+}
+
+#id {
+	display    : flex;
+	align-items: center;
+
+	> svg {
+		margin-left: 5px;
+	}
+}
+```
 
 ---
 
@@ -363,10 +387,14 @@ app({
 					}
 				}
 			})
+			dispatch((state: S) => {{
+				...state,
+				[newTask]
+			}})
 		}
 	],
 	view,
-	subscription: (state: S) => [
+	subscriptions: (state: S) => [
 		subscription_RAFManager(state, ["tasks"])
 	]
 })
@@ -389,8 +417,8 @@ app({
 	const action = (state: S) => {
 		const property: CSSProperty = {
 			"button": {
-				"fontSize": (progress: number) => `${ 1 + 1 * progress }rem`,
-				"color"   : (progress: number) => `rgb(${ 255 * progress }, 0, 0)`
+				"font-size": (progress: number) => `${ 1 + 1 * progress }rem`,
+				"color"    : (progress: number) => `rgb(${ 255 * progress }, 0, 0)`
 			}
 		}
 
