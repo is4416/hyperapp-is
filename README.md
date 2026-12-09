@@ -376,7 +376,7 @@ app({
 			tasks  : [] as RAFTask[],
 			message: ""
 		},
-		(dispatch: S) => {
+		(dispatch: Dispatch<S>) => {
 			const newTask = new RAFTask({
 				id      : "uniqueID",
 				duration: 2000,
@@ -387,10 +387,10 @@ app({
 					}
 				}
 			})
-			dispatch((state: S) => {{
+			dispatch((state: S) => ({
 				...state,
-				[newTask]
-			}})
+				tasks: [newTask]
+			}))
 		}
 	],
 	view,
