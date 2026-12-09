@@ -14,121 +14,11 @@ import { el, deleteKeys } from "../index"
 // ---------- ---------- ---------- ---------- ----------
 
 export {
-	withLoadingDialog,
-	showDialog, showInputDialog
+	showDialog, showInputDialog, withLoadingDialog,
 }
 
 // ---------- ---------- ---------- ---------- ----------
 // implementation
-// ---------- ---------- ---------- ---------- ----------
-/**
- * タスク実行中にローディングダイアログを表示する
- * onCancel を指定した場合は、Esc キーで onCancel が呼び出される
- */
-const withLoadingDialog = async function <T> (
-	task     : () => Promise<T>,
-	onCancel?: () => void
-): Promise<T> {
-
-	// dialog
-	const dialog = document.createElement("dialog")
-	dialog.className = "withLoadingDialog"
-
-	// Esc
-	let canceled = false
-
-	dialog.addEventListener("cancel", e => {
-		if (!onCancel) {
-			e.preventDefault()
-			return
-		}
-
-		if (canceled) return
-		canceled = true
-
-		onCancel()
-	})
-
-	dialog.style.margin          = "auto auto"
-	dialog.style.padding         = "0"
-	dialog.style.border          = "0"
-	dialog.style.outline         = "none"
-	dialog.style.backgroundColor = "transparent"
-
-	// svg
-	const svg = document.createElementNS(
-		"http://www.w3.org/2000/svg",
-		"svg"
-	)
-	svg.setAttribute("viewBox", "0 -960 960 960")
-	svg.setAttribute("width", "24px")
-	svg.setAttribute("height", "24px")
-	svg.setAttribute("fill", "#1F1F1F")
-
-	svg.animate(
-		[
-			{ transform: "rotate(0deg)" },
-			{ transform: "rotate(360deg)" }
-		],
-		{
-			duration  : 1000,
-			iterations: Infinity,
-			easing    : "linear"
-		}
-	)
-
-	// path
-	const path = document.createElementNS(
-		"http://www.w3.org/2000/svg",
-		"path"
-	)
-	path.setAttribute(
-		"d",
-		"M325-111.5q-73-31.5-127.5-86t-86-127.5Q80-398 80-480.5t31.5-155q31.5-72.5 86-127t127.5-86Q398-880 480-880q17 0 28.5 11.5T520-840q0 17-11.5 28.5T480-800q-133 0-226.5 93.5T160-480q0 133 93.5 226.5T480-160q133 0 226.5-93.5T800-480q0-17 11.5-28.5T840-520q17 0 28.5 11.5T880-480q0 82-31.5 155t-86 127.5q-54.5 54.5-127 86T480.5-80Q398-80 325-111.5Z"
-	)
-
-	// span
-	const span = document.createElement("span")
-	span.textContent = "Loading..."
-
-	span.style.marginLeft = "0.5rem"
-
-	// append
-	svg.appendChild(path)
-
-	dialog.appendChild(svg)
-	dialog.appendChild(span)
-
-	// result
-	let timerID: number | undefined = undefined
-
-	try {
-		timerID = setTimeout(() => {
-			document.body.appendChild(dialog)
-
-			try {
-				dialog.showModal()
-			} catch {
-				dialog.remove()
-			}
-		}, 250)
-
-		return await task()
-
-	} finally {
-
-		// clear timer
-		if (timerID !== undefined) {
-			clearTimeout(timerID)
-			timerID = undefined
-		}
-
-		// remove dialog
-		if (dialog.open) dialog.close()
-		dialog.remove()
-	}
-}
-
 // ---------- ---------- ---------- ---------- ----------
 /**
  * ダイアログを作成し、結果を Promise で取得する
@@ -146,17 +36,22 @@ const showDialog = async function <S = {}, R = Record<string, any>> (
 		subscriptions?: (state: S) => Subscription<S>[]
 		esc          ?: boolean
 		backdrop     ?: boolean
+		signal       ?: AbortSignal
 	}
 ): Promise<R | undefined> {
 
 	// variable
-	const { view, init = {} as S, subscriptions, esc = true, backdrop = false } = props
+	const { view, init = {} as S, subscriptions, esc = true, backdrop = false, signal } = props
+
+	// aborted signal
+	if (signal?.aborted) return undefined
+	let onAbort: (() => void) | undefined
 
 	// initialize
 	const dialog = document.createElement("dialog")
 	const node = document.createElement("div")
 
-	if (!esc) dialog.setAttribute("closedBy", "none")
+	if (!esc) dialog.setAttribute("closedby", "none")
 	dialog.style.padding = "0"
 	dialog.appendChild(node)
 	document.body.appendChild(dialog)
@@ -173,6 +68,10 @@ const showDialog = async function <S = {}, R = Record<string, any>> (
 				resolve(undefined)
 				return undefined as unknown as S
 			})
+
+			// signal
+			onAbort = close
+			signal?.addEventListener("abort", close, { once: true })
 
 			// cancel: return undefined
 			dialog.addEventListener("cancel", e => {
@@ -193,6 +92,7 @@ const showDialog = async function <S = {}, R = Record<string, any>> (
 			dialog.showModal()
 		})
 	} finally {
+		if (onAbort) signal?.removeEventListener("abort", onAbort)
 		dialog.remove()
 	}
 }
@@ -211,12 +111,13 @@ const showInputDialog = async function <S, R = Record<string, any>> (
 		subscriptions?: (state: S) => Subscription<S>[]
 		esc          ?: boolean
 		backdrop     ?: boolean
+		signal       ?: AbortSignal
 		[key: string] : any
 	}
 ): Promise<R | undefined> {
 
 	// variable
-	const { names, caption = null, init, subscriptions, esc = true, backdrop = true } = props
+	const { names, caption = null, init, subscriptions, esc = true, backdrop = true, signal } = props
 
 	// vnodes
 	const div    = el("div")
@@ -229,7 +130,7 @@ const showInputDialog = async function <S, R = Record<string, any>> (
 
 	// result
 	return showDialog({
-		init, subscriptions, esc, backdrop,
+		init, subscriptions, esc, backdrop, signal,
 		view: ({ resolve }) => {
 
 			// action_submit
@@ -241,7 +142,7 @@ const showInputDialog = async function <S, R = Record<string, any>> (
 			}
 
 			// vnode
-			return div({ ...deleteKeys(props, "names", "caption", "init", "subscriptions", "esc", "backdrop") },
+			return div({ ...deleteKeys(props, "names", "caption", "init", "subscriptions", "esc", "backdrop", "signal") },
 				caption ? header({}, caption) : null,
 				form({
 					onsubmit: action_submit
@@ -276,4 +177,85 @@ const showInputDialog = async function <S, R = Record<string, any>> (
 			)
 		}
 	})
+}
+
+// ---------- ---------- ---------- ---------- ----------
+/**
+ * タスク実行中にローディングダイアログを表示する
+ *
+ * - task               : 実行するタスク
+ * - props.onCancel     : 指定した場合、ESCキーを押すと、ダイアログを閉じて呼び出される
+ * - props.delay        : ダイアログを出すまでの遅延時間 (default 250 ms)
+ * - props.view         : 指定した場合、表示するダイアログ
+ * - props.init         : 指定した場合、初期化する値
+ * - props.subscriptions: 指定した場合、サブスクリプション
+ */
+const withLoadingDialog = async function <T, S = {}> (
+	task : () => Promise<T>,
+	props?: {
+		onCancel     ?: () => void
+		delay        ?: number
+		view         ?: (state: S) => VNode<S>
+		init         ?: S | [S, Effect<S>]
+		subscriptions?: (state: S) => Subscription<S>[]
+	}
+): Promise<T> {
+
+	// variable
+	const { onCancel, delay = 250, view, init = {} as S | [S, Effect<S>], subscriptions } = props ?? {}
+
+	// default_view
+	const default_view = (state: S): VNode<S> => {
+		const div              = el("div")
+		const svg              = el("svg")
+		const path             = el("path")
+		const span             = el("span")
+		const animateTransform = el("animateTransform")
+
+		return div({},
+			span({}, "Loading..."),
+			svg({
+				viewBox: "0 -960 960 960",
+				width  : "24px",
+				height : "24px",
+				fill   : "#1F1F1F"
+			},
+				path({
+					d: "M325-111.5q-73-31.5-127.5-86t-86-127.5Q80-398 80-480.5t31.5-155q31.5-72.5 86-127t127.5-86Q398-880 480-880q17 0 28.5 11.5T520-840q0 17-11.5 28.5T480-800q-133 0-226.5 93.5T160-480q0 133 93.5 226.5T480-160q133 0 226.5-93.5T800-480q0-17 11.5-28.5T840-520q17 0 28.5 11.5T880-480q0 82-31.5 155t-86 127.5q-54.5 54.5-127 86T480.5-80Q398-80 325-111.5Z"
+				}),
+				animateTransform({
+					attributeName: "transform",
+					type         : "rotate",
+					from         : "0 480 -480",
+					to           : "360 480 -480",
+					dur          : "1s",
+					repeatCount  : "indefinite"
+				})
+			)
+		)
+	}
+
+	const controller = new AbortController()
+
+	let finished = false
+
+	const timerID = setTimeout(() => {
+		showDialog({
+			view: ({ state }): VNode<S> => view ? view(state) : default_view(state),
+			init, subscriptions,
+			esc     : !!onCancel,
+			backdrop: false,
+			signal  : controller.signal
+		}).then(res => {
+			if (!finished) onCancel?.()
+		})
+	}, delay)
+
+	try {
+		return await task()
+	} finally {
+		finished = true
+		clearTimeout(timerID)
+		controller.abort()
+	}
 }
